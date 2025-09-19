@@ -1,0 +1,40 @@
+{
+  "timestamp": "2025-09-18T07:43:55.685Z",
+  "results": [
+    {
+      "name": "ユニットテスト",
+      "command": "npm run test -- --passWithNoTests",
+      "description": "コンポーネント、フック、ユーティリティのユニットテスト",
+      "success": false
+    },
+    {
+      "name": "統合テスト",
+      "command": "npm run test:integration -- --passWithNoTests",
+      "description": "コンポーネント間の統合テスト",
+      "success": false
+    },
+    {
+      "name": "アクセシビリティテスト",
+      "command": "npm run test:accessibility",
+      "description": "アクセシビリティ自動テスト",
+      "success": false
+    },
+    {
+      "name": "パフォーマンステスト",
+      "command": "npm run test:performance",
+      "description": "パフォーマンス自動テスト",
+      "success": false
+    },
+    {
+      "name": "E2Eテスト",
+      "command": "npm run test:e2e",
+      "description": "主要ユーザーフローのE2Eテスト",
+      "success": false
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "passed": 0,
+    "failed": 5
+  }
+}

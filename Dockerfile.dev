@@ -1,0 +1,17 @@
+# 開発環境用Dockerfile
+FROM node:18-alpine
+
+WORKDIR /app
+
+# 依存関係ファイルをコピー
+COPY package.json package-lock.json* ./
+
+# 依存関係インストール
+RUN npm ci
+
+# ソースコードをコピー
+COPY . .
+
+# 開発サーバー起動
+EXPOSE 3000
+CMD ["npm", "run", "dev"]

@@ -1,0 +1,210 @@
+name: 包括的テストスイート
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  unit-tests:
+    name: ユニットテスト
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Node.js セットアップ
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: 依存関係インストール
+      run: npm ci
+    
+    - name: ユニットテスト実行
+      run: npm run test:coverage
+    
+    - name: カバレッジレポートアップロード
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./coverage/lcov.info
+        flags: unittests
+        name: codecov-umbrella
+
+  integration-tests:
+    name: 統合テスト
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Node.js セットアップ
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: 依存関係インストール
+      run: npm ci
+    
+    - name: 統合テスト実行
+      run: npm run test:integration
+
+  e2e-tests:
+    name: E2Eテスト
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Node.js セットアップ
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: 依存関係インストール
+      run: npm ci
+    
+    - name: Playwright インストール
+      run: npx playwright install --with-deps
+    
+    - name: アプリケーションビルド
+      run: npm run build
+    
+    - name: E2Eテスト実行
+      run: npm run test:e2e
+    
+    - name: テスト結果アップロード
+      uses: actions/upload-artifact@v3
+      if: failure()
+      with:
+        name: playwright-report
+        path: playwright-report/
+        retention-days: 30
+
+  accessibility-tests:
+    name: アクセシビリティテスト
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Node.js セットアップ
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: 依存関係インストール
+      run: npm ci
+    
+    - name: Playwright インストール
+      run: npx playwright install --with-deps
+    
+    - name: アプリケーションビルド
+      run: npm run build
+    
+    - name: アクセシビリティテスト実行
+      run: npm run test:accessibility
+    
+    - name: アクセシビリティレポートアップロード
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: accessibility-report
+        path: playwright-report/
+        retention-days: 30
+
+  performance-tests:
+    name: パフォーマンステスト
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Node.js セットアップ
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: 依存関係インストール
+      run: npm ci
+    
+    - name: Playwright インストール
+      run: npx playwright install --with-deps
+    
+    - name: アプリケーションビルド
+      run: npm run build
+    
+    - name: パフォーマンステスト実行
+      run: npm run test:performance
+    
+    - name: パフォーマンスレポートアップロード
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: performance-report
+        path: playwright-report/
+        retention-days: 30
+
+  lighthouse:
+    name: Lighthouse監査
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Node.js セットアップ
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: 依存関係インストール
+      run: npm ci
+    
+    - name: アプリケーションビルド
+      run: npm run build
+    
+    - name: アプリケーション起動
+      run: npm start &
+      
+    - name: アプリケーション起動待機
+      run: npx wait-on http://localhost:3000
+    
+    - name: Lighthouse CI実行
+      run: |
+        npm install -g @lhci/cli@0.12.x
+        lhci autorun
+      env:
+        LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+  test-summary:
+    name: テスト結果サマリー
+    runs-on: ubuntu-latest
+    needs: [unit-tests, integration-tests, e2e-tests, accessibility-tests, performance-tests]
+    if: always()
+    
+    steps:
+    - name: テスト結果チェック
+      run: |
+        echo "ユニットテスト: ${{ needs.unit-tests.result }}"
+        echo "統合テスト: ${{ needs.integration-tests.result }}"
+        echo "E2Eテスト: ${{ needs.e2e-tests.result }}"
+        echo "アクセシビリティテスト: ${{ needs.accessibility-tests.result }}"
+        echo "パフォーマンステスト: ${{ needs.performance-tests.result }}"
+        
+        if [[ "${{ needs.unit-tests.result }}" == "failure" || 
+              "${{ needs.integration-tests.result }}" == "failure" || 
+              "${{ needs.e2e-tests.result }}" == "failure" || 
+              "${{ needs.accessibility-tests.result }}" == "failure" || 
+              "${{ needs.performance-tests.result }}" == "failure" ]]; then
+          echo "❌ 一部のテストが失敗しました"
+          exit 1
+        else
+          echo "✅ すべてのテストが成功しました"
+        fi
